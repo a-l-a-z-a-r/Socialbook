@@ -20,7 +20,6 @@ import { ProfilesService } from '../../profiles/profiles.service';
 import {
   AdminUserStatusDto,
   LoginDto,
-  RefreshTokenDto,
   ProfileImageDto,
   SignupDto,
 } from '../../dto/app.dto';
@@ -71,37 +70,6 @@ export class UsersController {
       const message = (err as Error)?.message || 'Login failed';
       throw new HttpException({ error: message }, status);
     }
-  }
-
-  @Post('login/refresh')
-  async refreshSession(@Body() body: RefreshTokenDto) {
-    const refreshToken = body?.refresh_token;
-    if (!refreshToken) {
-      throw new HttpException({ error: 'Missing refresh token' }, HttpStatus.BAD_REQUEST);
-    }
-
-    try {
-      return await this.keycloakAuthService.refresh(refreshToken);
-    } catch (err) {
-      const status = (err as any)?.status || HttpStatus.BAD_GATEWAY;
-      const message = (err as Error)?.message || 'Session refresh failed';
-      throw new HttpException({ error: message }, status);
-    }
-  }
-
-  @Post('login/logout')
-  async logout(@Body() body: RefreshTokenDto) {
-    const refreshToken = body?.refresh_token;
-    if (!refreshToken) {
-      return { ok: true };
-    }
-
-    try {
-      await this.keycloakAuthService.logout(refreshToken);
-    } catch {
-      // The session may already be expired; the client clears its tokens either way.
-    }
-    return { ok: true };
   }
 
   @Get('profile/:username')
