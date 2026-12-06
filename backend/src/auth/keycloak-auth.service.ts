@@ -15,6 +15,7 @@ type TokenResponse = {
 export class KeycloakAuthService {
   private tokenUrl?: URL;
   private clientId?: string;
+  private logoutUrl?: URL;
 
   private loadConfig() {
     if (this.tokenUrl && this.clientId) {
@@ -31,6 +32,7 @@ export class KeycloakAuthService {
 
     this.clientId = clientId;
     this.tokenUrl = new URL(`${url}/realms/${realm}/protocol/openid-connect/token`);
+    this.logoutUrl = new URL(`${url}/realms/${realm}/protocol/openid-connect/logout`);
   }
 
   async loginWithPassword(username: string, password: string): Promise<TokenResponse> {
@@ -58,6 +60,53 @@ export class KeycloakAuthService {
     }
 
     return JSON.parse(result.body || '{}') as TokenResponse;
+  }
+
+  async refresh(refreshToken: string): Promise<TokenResponse> {
+    this.loadConfig();
+
+    const params = new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: this.clientId!,
+      refresh_token: refreshToken,
+    });
+
+    const result = await this.request(
+      'POST',
+      this.tokenUrl!,
+      { 'Content-Type': 'application/x-www-form-urlencoded' },
+      params.toString(),
+    );
+
+    if (result.status < 200 || result.status >= 300) {
+      const error = new Error(result.body || 'Session refresh failed');
+      (error as any).status = result.status === 400 ? 401 : result.status;
+      throw error;
+    }
+
+    return JSON.parse(result.body || '{}') as TokenResponse;
+  }
+
+  async logout(refreshToken: string): Promise<void> {
+    this.loadConfig();
+
+    const params = new URLSearchParams({
+      client_id: this.clientId!,
+      refresh_token: refreshToken,
+    });
+
+    const result = await this.request(
+      'POST',
+      this.logoutUrl!,
+      { 'Content-Type': 'application/x-www-form-urlencoded' },
+      params.toString(),
+    );
+
+    if (result.status < 200 || result.status >= 300) {
+      const error = new Error(result.body || 'Logout failed');
+      (error as any).status = result.status;
+      throw error;
+    }
   }
 
   private request(
