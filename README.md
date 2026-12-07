@@ -1,39 +1,29 @@
-# Socialbook
 
-[![Coverage](https://codecov.io/gh/a-l-a-z-a-r/Socialbook/branch/Dev/graph/badge.svg)](https://codecov.io/gh/a-l-a-z-a-r/Socialbook)
-[![Tests](https://github.com/a-l-a-z-a-r/Socialbook/actions/workflows/ci.yml/badge.svg?branch=Dev)](https://github.com/a-l-a-z-a-r/Socialbook/actions/workflows/ci.yml)
+The commit added this read-only mount to both ingest Deployments:
+volumeMounts:
+name: csv-db-password
+mountPath: /run/secrets
+readOnly: true
+See [mps-eae2kg pipeline (line 138)](/home/keb/D7017E/D7017E-delivery/k8s/datasets/mps-eae2kg/pipeline.yaml:138) and [mps-eae2kg-full pipeline (line 141)](/home/keb/D7017E/D7017E-delivery/k8s/datasets/mps-eae2kg-full/pipeline.yaml:141).
 
-Spotify but for books; ENJOY!!
+Kubernetes also tries to mount its service-account token at:
+/var/run/secrets/kubernetes.io/serviceaccount
+Because /var/run resolves to /run, Kubernetes tries to create that directory inside the newly mounted read-only /run/secrets, producing the reported error.
 
-## Microservices and Helm Charts
+The repository already handles this exact conflict for the TimescaleDB pod at [pipeline.yaml (line 42)](/home/keb/D7017E/D7017E-delivery/k8s/datasets/mps-eae2kg/pipeline.yaml:42), but the setting was omitted from the new ingest changes.
 
-The backend is deployed as dedicated microservices (reviews, users, social, notifications, booklists) and the notifications worker. Each API service has its own MongoDB deployment, and cross-service calls go through Kubernetes services rather than in-process Nest imports. See `helm/README.md` for chart locations and install order.
-
-The application deployment source of truth is Helm. Legacy raw Kubernetes manifests for the Socialbook app stack have been removed; keep application deployment changes in `helm/` and `helm/overrides/`.
-
-Argo CD Application manifests for the microservices live at `k8s/argocd/socialbook-apps.yaml`.
-
-## Shared Schemas
-
-JSON Schema contracts for shared event and internal API payloads live in `schemas/`.
-These currently cover:
-
-- `schemas/events/review-created.schema.json`
-- `schemas/events/review-commented.schema.json`
-- `schemas/events/booklist-updated.schema.json`
-- `schemas/events/import-requested.schema.json`
-- `schemas/api/create-notification-request.schema.json`
-
-The reviews service validates event payloads before publishing, and the workers plus notifications API validate them again on consume/request boundaries.
-
-## Viewing Coverage Reports
-
-Generate HTML coverage report:
-```
-pytest --cov=examples --cov-report=html
-```
-
-Open in browser:
-```
-open htmlcov/index.html
-```
+Add this to both ingest pod specs:
+template:
+  spec:
+    automountServiceAccountToken: false
+    containers:
+So yes: the latest commit caused the failure. It would fail on server-1 as well; server-2 was incidental. This is a manifest-only correction and does not require another ingest image version.
+﻿
+Kebert
+kebertr
+ 
+ 
+ 
+ 
+ 
+ 
