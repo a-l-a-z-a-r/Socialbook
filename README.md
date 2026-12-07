@@ -1,3 +1,4 @@
+ound the exact regression in the latest merge, commit b94124d at 12:48—four minutes before the failure.
 
 The commit added this read-only mount to both ingest Deployments:
 volumeMounts:
@@ -18,12 +19,3 @@ template:
     automountServiceAccountToken: false
     containers:
 So yes: the latest commit caused the failure. It would fail on server-1 as well; server-2 was incidental. This is a manifest-only correction and does not require another ingest image version.
-﻿
-Kebert
-kebertr
- 
- 
- 
- 
- 
- 
