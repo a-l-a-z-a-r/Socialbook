@@ -19,3 +19,9 @@ template:
     automountServiceAccountToken: false
     containers:
 So yes: the latest commit caused the failure. It would fail on server-1 as well; server-2 was incidental. This is a manifest-only correction and does not require another ingest image version.
+
+
+
+
+https://argocd-argocd-tailscale-ingress-1.tail74caa2.ts.net/applications/argocd/d7017e?view=tree&resource=&rollback=-1&node=apps%2FReplicaSet%2Fd7017e%2Fingest-mps-eae2kg-full-5fd778dcd%2F0&tab=logs
+admin
